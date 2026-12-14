@@ -1,9 +1,0 @@
-node_modules/
-lib/
-android/build/
-android/.gradle/
-android/local.properties
-.gradle/
-*.tsbuildinfo
-ios/.build/
-ios/.swiftpm/
