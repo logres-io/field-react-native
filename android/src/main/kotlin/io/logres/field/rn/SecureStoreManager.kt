@@ -1,6 +1,6 @@
-package io.flowcatalyst.field.rn
+package io.logres.field.rn
 
-import io.flowcatalyst.field.FcFieldException
+import io.logres.field.LogresFieldException
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
@@ -47,7 +47,7 @@ internal class SecureStoreManager(private val context: Context) {
     @Synchronized
     fun getPlain(name: String): String? {
         val entry = parse(prefs.getString(name, null)) ?: return null
-        if (entry.bio) throw FcFieldException("INTERNAL", "entry requires biometric")
+        if (entry.bio) throw LogresFieldException("INTERNAL", "entry requires biometric")
         try {
             val cipher = Cipher.getInstance(TRANSFORM)
             cipher.init(Cipher.DECRYPT_MODE, key(KEY_PLAIN), GCMParameterSpec(128, entry.iv))
@@ -69,10 +69,10 @@ internal class SecureStoreManager(private val context: Context) {
             }
             val ct = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
             prefs.edit().putString(name, format(false, cipher.iv, ct)).apply()
-        } catch (e: FcFieldException) {
+        } catch (e: LogresFieldException) {
             throw e
         } catch (e: Exception) {
-            throw FcFieldException("INTERNAL", "could not store value", e)
+            throw LogresFieldException("INTERNAL", "could not store value", e)
         }
     }
 
@@ -91,10 +91,10 @@ internal class SecureStoreManager(private val context: Context) {
         try {
             val sealed = HybridEnvelope.seal(value, bioPublicKey())
             prefs.edit().putString(name, sealed).apply()
-        } catch (e: FcFieldException) {
+        } catch (e: LogresFieldException) {
             throw e
         } catch (e: Exception) {
-            throw FcFieldException("INTERNAL", "could not store value", e)
+            throw LogresFieldException("INTERNAL", "could not store value", e)
         }
     }
 
@@ -163,19 +163,19 @@ internal class SecureStoreManager(private val context: Context) {
         } catch (e: javax.crypto.BadPaddingException) {
             // Entry was sealed under an earlier key pair (regenerated after an enrolment change): drop just the entry.
             prefs.edit().remove(name).apply()
-            throw FcFieldException("KEY_INVALIDATED", "stored value is no longer recoverable", e)
+            throw LogresFieldException("KEY_INVALIDATED", "stored value is no longer recoverable", e)
         } catch (e: javax.crypto.IllegalBlockSizeException) {
             prefs.edit().remove(name).apply()
-            throw FcFieldException("KEY_INVALIDATED", "stored value is no longer recoverable", e)
+            throw LogresFieldException("KEY_INVALIDATED", "stored value is no longer recoverable", e)
         } catch (e: Exception) {
-            throw FcFieldException("INTERNAL", "could not decrypt value", e)
+            throw LogresFieldException("INTERNAL", "could not decrypt value", e)
         }
 
     private fun requireBiometricReady() {
-        if (!deviceSecure()) throw FcFieldException("NO_SECURE_LOCK_SCREEN", "device has no secure lock screen")
+        if (!deviceSecure()) throw LogresFieldException("NO_SECURE_LOCK_SCREEN", "device has no secure lock screen")
         when (BiometricManager.from(context).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)) {
             BiometricManager.BIOMETRIC_SUCCESS -> {}
-            else -> throw FcFieldException("BIOMETRIC_UNAVAILABLE", "no strong biometric enrolled or available")
+            else -> throw LogresFieldException("BIOMETRIC_UNAVAILABLE", "no strong biometric enrolled or available")
         }
     }
 
@@ -189,7 +189,7 @@ internal class SecureStoreManager(private val context: Context) {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                         val c = result.cryptoObject?.cipher
                         if (c != null) future.complete(c)
-                        else future.completeExceptionally(FcFieldException("INTERNAL", "no crypto object"))
+                        else future.completeExceptionally(LogresFieldException("INTERNAL", "no crypto object"))
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -203,25 +203,25 @@ internal class SecureStoreManager(private val context: Context) {
                     .build()
                 BiometricPrompt(activity, executor, callback).authenticate(info, BiometricPrompt.CryptoObject(cipher))
             } catch (e: Exception) {
-                future.completeExceptionally(FcFieldException("INTERNAL", "could not show biometric prompt", e))
+                future.completeExceptionally(LogresFieldException("INTERNAL", "could not show biometric prompt", e))
             }
         }
         try {
             return future.get()
         } catch (e: java.util.concurrent.ExecutionException) {
             val c = e.cause
-            throw (c as? FcFieldException) ?: FcFieldException("INTERNAL", "biometric prompt failed", c)
+            throw (c as? LogresFieldException) ?: LogresFieldException("INTERNAL", "biometric prompt failed", c)
         }
     }
 
-    private fun mapPromptError(code: Int): FcFieldException = when (code) {
+    private fun mapPromptError(code: Int): LogresFieldException = when (code) {
         BiometricPrompt.ERROR_USER_CANCELED, BiometricPrompt.ERROR_NEGATIVE_BUTTON, BiometricPrompt.ERROR_CANCELED ->
-            FcFieldException("BIOMETRIC_CANCELLED", "biometric prompt cancelled")
-        BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL -> FcFieldException("NO_SECURE_LOCK_SCREEN", "device has no secure lock screen")
+            LogresFieldException("BIOMETRIC_CANCELLED", "biometric prompt cancelled")
+        BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL -> LogresFieldException("NO_SECURE_LOCK_SCREEN", "device has no secure lock screen")
         BiometricPrompt.ERROR_NO_BIOMETRICS, BiometricPrompt.ERROR_HW_NOT_PRESENT, BiometricPrompt.ERROR_HW_UNAVAILABLE,
         BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT ->
-            FcFieldException("BIOMETRIC_UNAVAILABLE", "biometric unavailable")
-        else -> FcFieldException("INTERNAL", "biometric error $code")
+            LogresFieldException("BIOMETRIC_UNAVAILABLE", "biometric unavailable")
+        else -> LogresFieldException("INTERNAL", "biometric error $code")
     }
 
     // ---- keys & entries -----------------------------------------------------------------------
@@ -244,8 +244,8 @@ internal class SecureStoreManager(private val context: Context) {
             e is java.security.GeneralSecurityException
         prefs.edit().remove(name).apply()
         runCatching { keyStore().deleteEntry(keyAlias) }
-        if (invalidated) throw FcFieldException("KEY_INVALIDATED", "stored value is no longer recoverable", e)
-        throw FcFieldException("INTERNAL", "could not read value", e)
+        if (invalidated) throw LogresFieldException("KEY_INVALIDATED", "stored value is no longer recoverable", e)
+        throw LogresFieldException("INTERNAL", "could not read value", e)
     }
 
     private class Entry(val bio: Boolean, val iv: ByteArray, val ct: ByteArray)

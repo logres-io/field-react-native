@@ -24,8 +24,8 @@ final class SecureStoreKeychain {
         var err: NSError?
         if ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &err) { return }
         switch (err as? LAError)?.code {
-        case .passcodeNotSet: throw FcFieldError(code: "NO_SECURE_LOCK_SCREEN", message: "device has no passcode")
-        default: throw FcFieldError(code: "BIOMETRIC_UNAVAILABLE", message: "biometrics unavailable or not enrolled")
+        case .passcodeNotSet: throw LogresFieldError(code: "NO_SECURE_LOCK_SCREEN", message: "device has no passcode")
+        default: throw LogresFieldError(code: "BIOMETRIC_UNAVAILABLE", message: "biometrics unavailable or not enrolled")
         }
     }
 
@@ -38,7 +38,7 @@ final class SecureStoreKeychain {
             var acErr: Unmanaged<CFError>?
             guard let ac = SecAccessControlCreateWithFlags(
                 nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &acErr)
-            else { throw FcFieldError(code: "NO_SECURE_LOCK_SCREEN", message: "device has no passcode") }
+            else { throw LogresFieldError(code: "NO_SECURE_LOCK_SCREEN", message: "device has no passcode") }
             q[kSecAttrAccessControl as String] = ac
             // Marker (no auth) lets get() tell "never stored" from "invalidated by an enrolment change".
             var m = base(key, service: markerService)
@@ -46,14 +46,14 @@ final class SecureStoreKeychain {
             m[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             SecItemDelete(base(key, service: markerService) as CFDictionary)
             let ms = SecItemAdd(m as CFDictionary, nil)
-            guard ms == errSecSuccess else { throw FcFieldError(code: "INTERNAL", message: "keychain error \(ms)") }
+            guard ms == errSecSuccess else { throw LogresFieldError(code: "INTERNAL", message: "keychain error \(ms)") }
         } else {
             q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         }
         let st = SecItemAdd(q as CFDictionary, nil)
         guard st == errSecSuccess else {
             if biometric { SecItemDelete(base(key, service: markerService) as CFDictionary) }
-            throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)")
+            throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)")
         }
     }
 
@@ -69,22 +69,22 @@ final class SecureStoreKeychain {
         switch st {
         case errSecSuccess:
             guard let d = item as? Data, let s = String(data: d, encoding: .utf8) else {
-                throw FcFieldError(code: "INTERNAL", message: "stored value unreadable")
+                throw LogresFieldError(code: "INTERNAL", message: "stored value unreadable")
             }
             return s
         case errSecItemNotFound:
             if hasMarker(key) {
                 // Biometric item vanished while its marker remains: the biometry set changed.
                 SecItemDelete(base(key, service: markerService) as CFDictionary)
-                throw FcFieldError(code: "KEY_INVALIDATED", message: "biometric enrolment changed")
+                throw LogresFieldError(code: "KEY_INVALIDATED", message: "biometric enrolment changed")
             }
             return nil
         case errSecUserCanceled:
-            throw FcFieldError(code: "BIOMETRIC_CANCELLED", message: "biometric prompt cancelled")
+            throw LogresFieldError(code: "BIOMETRIC_CANCELLED", message: "biometric prompt cancelled")
         case errSecAuthFailed, errSecInteractionNotAllowed:
-            throw FcFieldError(code: "BIOMETRIC_UNAVAILABLE", message: "biometric authentication failed or unavailable")
+            throw LogresFieldError(code: "BIOMETRIC_UNAVAILABLE", message: "biometric authentication failed or unavailable")
         default:
-            throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)")
+            throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)")
         }
     }
 

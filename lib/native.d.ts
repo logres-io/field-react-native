@@ -1,14 +1,16 @@
 import { FieldError } from "./types";
-import type { Spec } from "./NativeFcField";
+import type { Spec } from "./NativeLogresField";
 /**
- * The native module surface (the codegen Spec: Android FcFieldModule / iOS FcField). Binary data crosses as
+ * The native module surface (the codegen Spec: Android LogresFieldModule / iOS LogresField). Binary data crosses as
  * base64url strings. Native rejections carry `code`.
  */
-export type FcFieldNative = Spec;
+export type LogresFieldNative = Spec;
+/** Backwards-compatible alias for {@link LogresFieldNative}. */
+export type FcFieldNative = LogresFieldNative;
 /** The key/store subset: what the WebView bridge and the key/store adapters use. */
 export type KeyStoreNative = Pick<Spec, "getOrCreateDeviceKey" | "sign" | "deleteDeviceKey" | "storeGet" | "storeSet" | "storeDelete" | "biometricAvailable">;
 /** Test hook / manual wiring. */
-export declare function setNativeModule(m: FcFieldNative | undefined): void;
-export declare function getNativeModule(): FcFieldNative;
+export declare function setNativeModule(m: LogresFieldNative | undefined): void;
+export declare function getNativeModule(): LogresFieldNative;
 /** Normalise a native rejection into a FieldError. Never includes payloads. */
 export declare function toFieldError(e: unknown): FieldError;

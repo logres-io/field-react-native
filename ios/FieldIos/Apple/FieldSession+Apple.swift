@@ -1,7 +1,7 @@
 #if canImport(Security) && canImport(LocalAuthentication)
 import Foundation
-#if canImport(FlowCatalystFieldCore)
-import FlowCatalystFieldCore
+#if canImport(LogresFieldCore)
+import LogresFieldCore
 #endif
 #if os(iOS)
 import UIKit

@@ -1,9 +1,9 @@
 // Codegen spec for the New Architecture TurboModule. Keep this file parseable by @react-native/codegen:
 // plain types only, `Object` for structured values, one default export.
 //
-// Android: every method delegates to io.flowcatalyst.field.FieldSession (clients/field-android).
+// Android: every method delegates to io.logres.field.FieldSession (clients/field-android).
 // iOS: every method delegates to the Swift FieldSession (clients/field-ios, copied into ios/FieldIos) through the
-// Objective-C++ class FcField, which implements the protocol codegen generates from this file. Both platforms
+// Objective-C++ class LogresField, which implements the protocol codegen generates from this file. Both platforms
 // return the same JSON shapes, emit the same events and reject with the same codes.
 import type { TurboModule } from "react-native";
 import { TurboModuleRegistry } from "react-native";
@@ -67,4 +67,4 @@ export interface Spec extends TurboModule {
 	biometricAvailable(): Promise<boolean>;
 }
 
-export default TurboModuleRegistry.get<Spec>("FcField");
+export default TurboModuleRegistry.get<Spec>("LogresField");

@@ -1,7 +1,7 @@
 #if canImport(Darwin)
 import Foundation
-#if canImport(FlowCatalystFieldCore)
-import FlowCatalystFieldCore
+#if canImport(LogresFieldCore)
+import LogresFieldCore
 #endif
 
 /// The HTTP transport over `URLSession` (Kotlin: the OkHttp client). The default session is ephemeral (no cookies, no

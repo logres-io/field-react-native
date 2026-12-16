@@ -1,8 +1,8 @@
 import Foundation
 
-/// A failure of a [DeviceKeyProvider] or [SecureStorage] (Kotlin `FcFieldException`). `code` is one of
+/// A failure of a [DeviceKeyProvider] or [SecureStorage] (Kotlin `LogresFieldException`). `code` is one of
 /// KEY_INVALIDATED, BIOMETRIC_UNAVAILABLE, BIOMETRIC_CANCELLED, NO_SECURE_LOCK_SCREEN, INTERNAL.
-public struct FcFieldError: Error, Equatable, CustomStringConvertible {
+public struct LogresFieldError: Error, Equatable, CustomStringConvertible {
     public let code: String
     public let message: String
 
@@ -11,7 +11,7 @@ public struct FcFieldError: Error, Equatable, CustomStringConvertible {
         self.message = message
     }
 
-    public var description: String { "FcFieldError(\(code): \(message))" }
+    public var description: String { "LogresFieldError(\(code): \(message))" }
 }
 
 /// Every failure of the library (Kotlin `FieldAuthException`). `code` is a platform code (INVALID_CREDENTIALS,

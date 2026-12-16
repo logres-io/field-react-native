@@ -1,7 +1,7 @@
 // FieldClient: the React Native face of the Android FieldSession (field-js FieldAuth method names, Session shape).
 // No EventTarget, no DOM, no crypto.subtle: it runs on Hermes and only talks to the native module.
 import { fromBase64Url, toBase64Url } from "./base64url";
-import { getNativeModule, type FcFieldNative } from "./native";
+import { getNativeModule, type LogresFieldNative } from "./native";
 
 // ── shapes (mirror clients/field-js/src/auth.ts) ─────────────────────────
 
@@ -302,7 +302,7 @@ export interface NativeEventSource {
 
 export interface FieldClientOptions {
 	/** Defaults to the linked TurboModule. */
-	native?: FcFieldNative;
+	native?: LogresFieldNative;
 	/** Defaults to `new NativeEventEmitter(native)`. */
 	events?: NativeEventSource;
 	/** Defaults to globalThis.fetch. */
@@ -313,7 +313,7 @@ export type FieldHeaders = { Authorization: string; DPoP: string } & Record<stri
 
 declare const require: (id: string) => unknown;
 
-function defaultEvents(native: FcFieldNative): NativeEventSource {
+function defaultEvents(native: LogresFieldNative): NativeEventSource {
 	const rn = require("react-native") as {
 		NativeEventEmitter: new (m: unknown) => NativeEventSource;
 	};
@@ -343,7 +343,7 @@ function dropKey(h: Record<string, string>, name: string): void {
 export class FieldClient {
 	private readonly config: FieldClientConfig;
 	private readonly opts: FieldClientOptions;
-	private configured: Promise<FcFieldNative> | null = null;
+	private configured: Promise<LogresFieldNative> | null = null;
 	private current: Session | null = null;
 	private currentState: FieldState = "SignedOut";
 	private readonly listeners = new Map<FieldEventName, Set<(payload: never) => void>>();
@@ -619,7 +619,7 @@ export class FieldClient {
 
 	// ── internals ────────────────────────────────────────────────────────
 
-	private subscribe(n: FcFieldNative): void {
+	private subscribe(n: LogresFieldNative): void {
 		if (this.subscriptions.length > 0) return;
 		const src = this.opts.events ?? defaultEvents(n);
 		for (const name of FIELD_EVENT_NAMES) {
@@ -646,7 +646,7 @@ export class FieldClient {
 		}
 	}
 
-	private native(): Promise<FcFieldNative> {
+	private native(): Promise<LogresFieldNative> {
 		if (!this.configured) {
 			this.configured = (async () => {
 				const n = this.opts.native ?? getNativeModule();

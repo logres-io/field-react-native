@@ -1,9 +1,9 @@
-// Expo config plugin for @flowcatalyst/field-react-native.
+// Expo config plugin for @logres/field-react-native.
 //
-//   plugins: [["@flowcatalyst/field-react-native", { faceIdPermission: "Unlock with Face ID" }]]
+//   plugins: [["@logres/field-react-native", { faceIdPermission: "Unlock with Face ID" }]]
 //
 // Android: USE_BIOMETRIC, minSdkVersion >= 26, the GitHub Packages Maven repository and the
-// io.flowcatalyst:field-android dependency. iOS: NSFaceIDUsageDescription.
+// io.logres:field-android dependency. iOS: NSFaceIDUsageDescription.
 const {
 	AndroidConfig,
 	withAndroidManifest,
@@ -17,10 +17,10 @@ const MIN_SDK = 26;
 // The field-android release the bridge was built and tested against; the same value as the default in
 // android/build.gradle (a test checks that). Raise both when the bridge needs a newer one.
 const FIELD_ANDROID_VERSION = "0.8.0";
-const MAVEN_URL = "https://maven.pkg.github.com/flowcatalyst/flowcatalyst";
+const MAVEN_URL = "https://maven.pkg.github.com/logres-io/logres";
 const DEFAULT_FACE_ID = "Unlock the app with Face ID";
-const REPO_MARKER = "// @flowcatalyst/field-react-native: GitHub Packages";
-const DEP_MARKER = "// @flowcatalyst/field-react-native: field-android";
+const REPO_MARKER = "// @logres/field-react-native: GitHub Packages";
+const DEP_MARKER = "// @logres/field-react-native: field-android";
 const BIOMETRIC = "android.permission.USE_BIOMETRIC";
 
 function mavenBlock(url) {
@@ -62,17 +62,17 @@ function setFieldAndroidVersion(contents, version) {
 	return contents.replace(/\s*$/, "\n") + "\n" + line + "\n";
 }
 
-/** Adds `implementation io.flowcatalyst:field-android` to the app module so app code (a foreground service) can use FieldSession. */
+/** Adds `implementation io.logres:field-android` to the app module so app code (a foreground service) can use FieldSession. */
 function addFieldAndroidDependency(contents, version = FIELD_ANDROID_VERSION) {
 	if (contents.includes(DEP_MARKER)) {
 		return contents.replace(
 			new RegExp(`(${DEP_MARKER.replace(/[/.]/g, "\\$&")}\\n\\s*implementation ")[^"]*(")`),
-			`$1io.flowcatalyst:field-android:${version}$2`,
+			`$1io.logres:field-android:${version}$2`,
 		);
 	}
 	const re = /dependencies\s*\{/;
 	const m = re.exec(contents);
-	const dep = `\n    ${DEP_MARKER}\n    implementation "io.flowcatalyst:field-android:${version}"`;
+	const dep = `\n    ${DEP_MARKER}\n    implementation "io.logres:field-android:${version}"`;
 	if (!m) return contents.replace(/\s*$/, "\n") + `\ndependencies {${dep}\n}\n`;
 	const at = m.index + m[0].length;
 	return contents.slice(0, at) + dep + contents.slice(at);
@@ -112,7 +112,7 @@ function withFieldNative(config, props = {}) {
 	});
 	config = withProjectBuildGradle(config, (c) => {
 		if (c.modResults.language !== "groovy") {
-			throw new Error("@flowcatalyst/field-react-native: only a Groovy android/build.gradle is supported");
+			throw new Error("@logres/field-react-native: only a Groovy android/build.gradle is supported");
 		}
 		let s = addMavenRepository(c.modResults.contents, opts.mavenUrl || MAVEN_URL);
 		if (opts.fieldAndroidVersion) s = setFieldAndroidVersion(s, version);
@@ -121,7 +121,7 @@ function withFieldNative(config, props = {}) {
 	});
 	config = withAppBuildGradle(config, (c) => {
 		if (c.modResults.language !== "groovy") {
-			throw new Error("@flowcatalyst/field-react-native: only a Groovy android/app/build.gradle is supported");
+			throw new Error("@logres/field-react-native: only a Groovy android/app/build.gradle is supported");
 		}
 		c.modResults.contents = addFieldAndroidDependency(c.modResults.contents, version);
 		return c;

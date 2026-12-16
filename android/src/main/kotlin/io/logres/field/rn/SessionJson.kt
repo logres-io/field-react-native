@@ -1,18 +1,18 @@
-package io.flowcatalyst.field.rn
+package io.logres.field.rn
 
-import io.flowcatalyst.field.FieldAuthException
-import io.flowcatalyst.field.FieldConfig
-import io.flowcatalyst.field.UnlockPolicy
-import io.flowcatalyst.field.DeviceInfo
-import io.flowcatalyst.field.DeviceRecord
-import io.flowcatalyst.field.Session
-import io.flowcatalyst.field.LogoutScope
-import io.flowcatalyst.field.FieldState
-import io.flowcatalyst.field.FieldEvent
-import io.flowcatalyst.field.LoginCredentials
-import io.flowcatalyst.field.ActAsTarget
-import io.flowcatalyst.field.UnlockKeyInfo
-import io.flowcatalyst.field.UnlockKeyPrompt
+import io.logres.field.FieldAuthException
+import io.logres.field.FieldConfig
+import io.logres.field.UnlockPolicy
+import io.logres.field.DeviceInfo
+import io.logres.field.DeviceRecord
+import io.logres.field.Session
+import io.logres.field.LogoutScope
+import io.logres.field.FieldState
+import io.logres.field.FieldEvent
+import io.logres.field.LoginCredentials
+import io.logres.field.ActAsTarget
+import io.logres.field.UnlockKeyInfo
+import io.logres.field.UnlockKeyPrompt
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.bridge.ReadableType
@@ -85,7 +85,7 @@ internal object SessionJson {
     )
 
     /** `{ photo: null }` or `{ photo: { bytes: base64url | null, contentType, version, notModified } }`. */
-    fun photo(p: io.flowcatalyst.field.WorkerPhoto?, encode: (ByteArray) -> String): WritableMap = Arguments.createMap().apply {
+    fun photo(p: io.logres.field.WorkerPhoto?, encode: (ByteArray) -> String): WritableMap = Arguments.createMap().apply {
         if (p == null) {
             putNull("photo")
             return@apply

@@ -2,7 +2,7 @@ import Foundation
 
 /// Conversions between the JS shapes (field-js `Session` etc.) and field-ios models: the same shapes the Android
 /// bridge builds (`SessionJson.kt`). Nothing here logs.
-enum FcFieldJson {
+enum LogresFieldJson {
 
     /// `{ photo: NSNull }` or `{ photo: { bytes: base64url | NSNull, contentType, version, notModified } }`.
     static func photo(_ p: WorkerPhoto?) -> [String: Any] {

@@ -38,7 +38,7 @@ public struct DeviceKey: Equatable, Sendable {
     }
 }
 
-/// The device's ES256 signing key (Kotlin `DeviceKeyProvider`). Failures are `FcFieldError`.
+/// The device's ES256 signing key (Kotlin `DeviceKeyProvider`). Failures are `LogresFieldError`.
 public protocol DeviceKeyProvider: Sendable {
     func getOrCreate() throws -> DeviceKey
     /// ES256 over SHA-256(data); returns raw r‖s (64 bytes).

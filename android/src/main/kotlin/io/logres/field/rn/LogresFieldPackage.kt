@@ -1,4 +1,4 @@
-package io.flowcatalyst.field.rn
+package io.logres.field.rn
 
 import com.facebook.react.TurboReactPackage
 import com.facebook.react.bridge.NativeModule
@@ -6,15 +6,15 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.module.model.ReactModuleInfo
 import com.facebook.react.module.model.ReactModuleInfoProvider
 
-class FcFieldPackage : TurboReactPackage() {
+class LogresFieldPackage : TurboReactPackage() {
     override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
-        if (name == NAME) FcFieldModule(reactContext) else null
+        if (name == NAME) LogresFieldModule(reactContext) else null
 
     override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {
         mapOf(
             NAME to ReactModuleInfo(
                 NAME, // name
-                FcFieldModule::class.java.name, // className
+                LogresFieldModule::class.java.name, // className
                 false, // canOverrideExistingModule
                 false, // needsEagerInit
                 false, // isCxxModule
@@ -24,6 +24,6 @@ class FcFieldPackage : TurboReactPackage() {
     }
 
     private companion object {
-        const val NAME = "FcField"
+        const val NAME = "LogresField"
     }
 }

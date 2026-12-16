@@ -2,8 +2,8 @@
 import Foundation
 import LocalAuthentication
 import Security
-#if canImport(FlowCatalystFieldCore)
-import FlowCatalystFieldCore
+#if canImport(LogresFieldCore)
+import LogresFieldCore
 #endif
 
 /// Session storage in the Keychain (Kotlin `AndroidKeystoreStorage`). It reads and writes the items that
@@ -47,7 +47,7 @@ public final class KeychainStorage: SecureStorage, @unchecked Sendable {
         switch st {
         case errSecSuccess:
             guard let d = item as? Data, let s = String(data: d, encoding: .utf8) else {
-                throw FcFieldError(code: "INTERNAL", message: "stored value unreadable")
+                throw LogresFieldError(code: "INTERNAL", message: "stored value unreadable")
             }
             return s
         case errSecItemNotFound:
@@ -55,18 +55,18 @@ public final class KeychainStorage: SecureStorage, @unchecked Sendable {
                 // A biometric item (written by the React Native module) vanished while its marker remains: the
                 // biometry set changed.
                 SecItemDelete(base(key, service: markerService) as CFDictionary)
-                throw FcFieldError(code: "KEY_INVALIDATED", message: "biometric enrolment changed")
+                throw LogresFieldError(code: "KEY_INVALIDATED", message: "biometric enrolment changed")
             }
             return nil
         case errSecUserCanceled:
-            throw FcFieldError(code: "BIOMETRIC_CANCELLED", message: "biometric prompt cancelled")
+            throw LogresFieldError(code: "BIOMETRIC_CANCELLED", message: "biometric prompt cancelled")
         case errSecAuthFailed:
-            throw FcFieldError(code: "BIOMETRIC_UNAVAILABLE", message: "biometric authentication failed or unavailable")
+            throw LogresFieldError(code: "BIOMETRIC_UNAVAILABLE", message: "biometric authentication failed or unavailable")
         case errSecInteractionNotAllowed:
             // Before the first unlock after a restart, or an item that needs authentication.
-            throw FcFieldError(code: "INTERNAL", message: "keychain item is not available now (device not unlocked since restart, or it needs authentication)")
+            throw LogresFieldError(code: "INTERNAL", message: "keychain item is not available now (device not unlocked since restart, or it needs authentication)")
         default:
-            throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)")
+            throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)")
         }
     }
 
@@ -87,7 +87,7 @@ public final class KeychainStorage: SecureStorage, @unchecked Sendable {
             q[kSecValueData as String] = data
             q[kSecAttrAccessible as String] = accessible
             st = SecItemAdd(q as CFDictionary, nil)
-            guard st == errSecSuccess else { throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)") }
+            guard st == errSecSuccess else { throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)") }
         }
         SecItemDelete(base(key, service: markerService) as CFDictionary)
     }

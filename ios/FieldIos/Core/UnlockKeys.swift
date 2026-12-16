@@ -114,11 +114,11 @@ public struct UnlockKeyMaterial: Equatable, Sendable {
 
 /// One signature over an unlock key, readied without a prompt (Kotlin `PreparedSignature`).
 public protocol PreparedSignature: Sendable {
-    /// ES256 over SHA-256(data); returns raw r‖s (64 bytes). Failures are `FcFieldError`.
+    /// ES256 over SHA-256(data); returns raw r‖s (64 bytes). Failures are `LogresFieldError`.
     func sign(_ data: Data) throws -> Data
 }
 
-/// The phone's unlock keys (the Secure Enclave; fakes in tests). Failures are `FcFieldError`.
+/// The phone's unlock keys (the Secure Enclave; fakes in tests). Failures are `LogresFieldError`.
 public protocol UnlockKeyProvider: Sendable {
     /// `.available`, `.biometricNotEnrolled`, `.biometricUnavailable`, `.noSecureHardware` (or `.osTooOld`).
     func biometricStatus() -> UnlockKeyAvailability
@@ -142,9 +142,9 @@ struct NoUnlockKeys: UnlockKeyProvider {
     func biometricStatus() -> UnlockKeyAvailability { .unsupported }
     var attests: Bool { false }
     func create(alias: String) throws -> UnlockKeyMaterial {
-        throw FcFieldError(code: UnlockKeyCodes.unlockKeysUnsupported, message: "no unlock keys here")
+        throw LogresFieldError(code: UnlockKeyCodes.unlockKeysUnsupported, message: "no unlock keys here")
     }
-    func prepare(alias: String) throws -> PreparedSignature { throw FcFieldError(code: "KEY_INVALIDATED", message: "no unlock keys here") }
+    func prepare(alias: String) throws -> PreparedSignature { throw LogresFieldError(code: "KEY_INVALIDATED", message: "no unlock keys here") }
     func delete(alias: String) throws {}
 }
 

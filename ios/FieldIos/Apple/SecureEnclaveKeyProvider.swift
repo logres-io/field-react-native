@@ -1,8 +1,8 @@
 #if canImport(Security)
 import Foundation
 import Security
-#if canImport(FlowCatalystFieldCore)
-import FlowCatalystFieldCore
+#if canImport(LogresFieldCore)
+import LogresFieldCore
 #endif
 
 /// The device's ES256 key in the Secure Enclave (Kotlin `AndroidKeyProvider`): a permanent EC P-256 key tagged
@@ -31,7 +31,7 @@ public final class SecureEnclaveKeyProvider: DeviceKeyProvider, @unchecked Senda
         let st = SecItemCopyMatching(q as CFDictionary, &item)
         if st == errSecItemNotFound { return nil }
         guard st == errSecSuccess, let item, CFGetTypeID(item) == SecKeyGetTypeID() else {
-            throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)")
+            throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)")
         }
         return (item as! SecKey)
     }
@@ -51,7 +51,7 @@ public final class SecureEnclaveKeyProvider: DeviceKeyProvider, @unchecked Senda
         var acErr: Unmanaged<CFError>?
         guard let ac = SecAccessControlCreateWithFlags(
             nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, .privateKeyUsage, &acErr)
-        else { throw FcFieldError(code: "INTERNAL", message: "could not create access control") }
+        else { throw LogresFieldError(code: "INTERNAL", message: "could not create access control") }
         privateAttrs[kSecAttrAccessControl as String] = ac
         attrs[kSecAttrTokenID as String] = kSecAttrTokenIDSecureEnclave
         #endif
@@ -59,7 +59,7 @@ public final class SecureEnclaveKeyProvider: DeviceKeyProvider, @unchecked Senda
         var err: Unmanaged<CFError>?
         guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err) else {
             err?.release()
-            throw FcFieldError(code: "INTERNAL", message: "could not generate device key")
+            throw LogresFieldError(code: "INTERNAL", message: "could not generate device key")
         }
         return key
     }
@@ -69,10 +69,10 @@ public final class SecureEnclaveKeyProvider: DeviceKeyProvider, @unchecked Senda
         defer { Self.lock.unlock() }
         let key = try Self.loadKey() ?? Self.create()
         guard let pub = SecKeyCopyPublicKey(key), let ext = SecKeyCopyExternalRepresentation(pub, nil) as Data? else {
-            throw FcFieldError(code: "INTERNAL", message: "could not read public key")
+            throw LogresFieldError(code: "INTERNAL", message: "could not read public key")
         }
         let b = [UInt8](ext)
-        guard b.count == 65, b[0] == 0x04 else { throw FcFieldError(code: "INTERNAL", message: "unexpected public key format") }
+        guard b.count == 65, b[0] == 0x04 else { throw LogresFieldError(code: "INTERNAL", message: "unexpected public key format") }
         #if targetEnvironment(simulator)
         let level = "SOFTWARE"
         #else
@@ -89,7 +89,7 @@ public final class SecureEnclaveKeyProvider: DeviceKeyProvider, @unchecked Senda
         Self.lock.lock()
         defer { Self.lock.unlock() }
         // A missing key (e.g. Keychain restored onto another device) is KEY_INVALIDATED, never a crash.
-        guard let key = try Self.loadKey() else { throw FcFieldError(code: "KEY_INVALIDATED", message: "no device key") }
+        guard let key = try Self.loadKey() else { throw LogresFieldError(code: "KEY_INVALIDATED", message: "no device key") }
         var err: Unmanaged<CFError>?
         guard let sig = SecKeyCreateSignature(key, .ecdsaSignatureMessageX962SHA256, data as CFData, &err) as Data? else {
             let cf = err?.takeRetainedValue()
@@ -97,12 +97,12 @@ public final class SecureEnclaveKeyProvider: DeviceKeyProvider, @unchecked Senda
                CFErrorGetCode(cf) == Int(errSecInteractionNotAllowed) {
                 // The key is only usable while the device is unlocked (`WhenUnlockedThisDeviceOnly`, as the React
                 // Native module creates it). That is not an invalidation: do not tell the app to re-enrol.
-                throw FcFieldError(code: "INTERNAL", message: "device key is unavailable while the device is locked")
+                throw LogresFieldError(code: "INTERNAL", message: "device key is unavailable while the device is locked")
             }
-            throw FcFieldError(code: "KEY_INVALIDATED", message: "device key is no longer usable")
+            throw LogresFieldError(code: "KEY_INVALIDATED", message: "device key is no longer usable")
         }
         do { return Data(try DerSignature.derToRaw([UInt8](sig))) } catch {
-            throw FcFieldError(code: "INTERNAL", message: "malformed signature")
+            throw LogresFieldError(code: "INTERNAL", message: "malformed signature")
         }
     }
 
@@ -115,7 +115,7 @@ public final class SecureEnclaveKeyProvider: DeviceKeyProvider, @unchecked Senda
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
         ]
         let st = SecItemDelete(q as CFDictionary)
-        if st != errSecSuccess && st != errSecItemNotFound { throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)") }
+        if st != errSecSuccess && st != errSecItemNotFound { throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)") }
     }
 }
 #endif

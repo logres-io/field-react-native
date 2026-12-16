@@ -188,7 +188,7 @@ public actor FieldSession {
             return try block()
         } catch let e as FieldAuthError {
             throw e
-        } catch let e as FcFieldError {
+        } catch let e as LogresFieldError {
             throw FieldAuthError(code: e.code, message: "secure storage failed: \(e.code)")
         } catch {
             throw FieldAuthError(code: "INTERNAL", message: "secure storage failed")
@@ -769,7 +769,7 @@ public actor FieldSession {
     private func prepareOrInvalidate(_ rec: StoredUnlockKey) async throws -> PreparedSignature {
         do {
             return try unlockKeys.prepare(alias: rec.alias)
-        } catch let e as FcFieldError {
+        } catch let e as LogresFieldError {
             if e.code == "KEY_INVALIDATED" { throw await invalidated(rec) }
             throw FieldAuthError(code: e.code, message: "the unlock key could not be used: \(e.code)")
         } catch let e as FieldAuthError {
@@ -818,7 +818,7 @@ public actor FieldSession {
             return try block()
         } catch let e as FieldAuthError {
             throw e
-        } catch let e as FcFieldError {
+        } catch let e as LogresFieldError {
             throw FieldAuthError(code: e.code, message: "unlock key failed: \(e.code)")
         } catch {
             throw FieldAuthError(code: "INTERNAL", message: "unlock key failed")
@@ -1086,7 +1086,7 @@ public actor FieldSession {
             k = try keys.getOrCreate()
         } catch let e as FieldAuthError {
             throw e
-        } catch let e as FcFieldError {
+        } catch let e as LogresFieldError {
             throw FieldAuthError(code: e.code, message: "secure storage failed: \(e.code)")
         } catch {
             throw FieldAuthError(code: "INTERNAL", message: "secure storage failed")
@@ -1103,7 +1103,7 @@ public actor FieldSession {
                 iatSeconds: now() / 1000)
         } catch let e as FieldAuthError {
             throw e
-        } catch let e as FcFieldError {
+        } catch let e as LogresFieldError {
             throw FieldAuthError(code: e.code, message: "signing failed: \(e.code)")
         } catch {
             throw FieldAuthError(code: "INTERNAL", message: "signing failed")
@@ -1559,7 +1559,7 @@ public actor FieldSession {
 
     /// Parses `fcfield:1:<platformBaseUrl>:<code>`; the code is the last segment.
     private func parseEnrolmentQr(_ payload: String) throws -> (url: String, code: String) {
-        let bad = FieldAuthError(code: "INVALID_ENROLMENT_CODE", message: "not a FlowCatalyst enrolment QR code")
+        let bad = FieldAuthError(code: "INVALID_ENROLMENT_CODE", message: "not a Logres enrolment QR code")
         let p = payload.trimmingCharacters(in: .whitespacesAndNewlines)
         guard p.hasPrefix(Self.qrPrefix) else { throw bad }
         let rest = String(p.dropFirst(Self.qrPrefix.count))

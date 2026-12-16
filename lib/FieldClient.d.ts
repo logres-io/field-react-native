@@ -1,4 +1,4 @@
-import { type FcFieldNative } from "./native";
+import { type LogresFieldNative } from "./native";
 export type DeviceMode = "PERSONAL" | "SHARED" | "UNENROLLED";
 export interface Actor {
     id: string;
@@ -232,7 +232,7 @@ export interface NativeEventSource {
 }
 export interface FieldClientOptions {
     /** Defaults to the linked TurboModule. */
-    native?: FcFieldNative;
+    native?: LogresFieldNative;
     /** Defaults to `new NativeEventEmitter(native)`. */
     events?: NativeEventSource;
     /** Defaults to globalThis.fetch. */

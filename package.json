@@ -1,6 +1,6 @@
 {
 	"name": "@logres/field-react-native",
-	"version": "0.9.0",
+	"version": "0.10.0",
 	"description": "React Native (New Architecture) bridge over the Android FieldSession, with the key/store module and WebView bridge host for @logres/field-js",
 	"license": "Apache-2.0",
 	"repository": {
@@ -31,7 +31,7 @@
 		"ios",
 		"plugin",
 		"app.plugin.js",
-		"FlowcatalystFieldReactNative.podspec",
+		"LogresFieldReactNative.podspec",
 		"README.md",
 		"!**/*.test.js",
 		"!android/src/test",
@@ -39,7 +39,7 @@
 		"!ios/Package.swift"
 	],
 	"codegenConfig": {
-		"name": "FcFieldSpec",
+		"name": "LogresFieldSpec",
 		"type": "modules",
 		"jsSrcsDir": "src"
 	},

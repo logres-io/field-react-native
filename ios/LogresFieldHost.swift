@@ -2,23 +2,23 @@ import Foundation
 import Security
 
 /// What a promise rejection carries. `message` never contains a PIN or a token. Same fields as the Android bridge.
-struct FcFieldRejection {
+struct LogresFieldRejection {
     let code: String
     let message: String
     var status: Int?
     var retryAfterSeconds: Int?
     var violations: [String] = []
 
-    /// FieldAuthError keeps its code; a key/store FcFieldError keeps its code; anything else is INTERNAL.
-    static func classify(_ error: Error) -> FcFieldRejection {
+    /// FieldAuthError keeps its code; a key/store LogresFieldError keeps its code; anything else is INTERNAL.
+    static func classify(_ error: Error) -> LogresFieldRejection {
         if let e = error as? FieldAuthError {
             // The library words this one for Swift callers; the bridge uses the Android wording.
             let message = e.code == "CONFIG_MISMATCH" ? "FieldSession is already configured with a different config" : e.message
-            return FcFieldRejection(code: e.code, message: message, status: e.status,
+            return LogresFieldRejection(code: e.code, message: message, status: e.status,
                                     retryAfterSeconds: e.retryAfterSeconds, violations: e.violations)
         }
-        if let e = error as? FcFieldError { return FcFieldRejection(code: e.code, message: e.message) }
-        return FcFieldRejection(code: "INTERNAL", message: "unexpected native error")
+        if let e = error as? LogresFieldError { return LogresFieldRejection(code: e.code, message: e.message) }
+        return LogresFieldRejection(code: "INTERNAL", message: "unexpected native error")
     }
 
     /// The rejection's user-info, as `FieldClient`'s `mapNativeError` reads it.
@@ -31,12 +31,12 @@ struct FcFieldRejection {
     }
 }
 
-/// The Swift half of the `FcField` TurboModule (the Objective-C++ class `FcField` forwards every spec method here).
+/// The Swift half of the `LogresField` TurboModule (the Objective-C++ class `LogresField` forwards every spec method here).
 /// The session methods delegate to the process-wide field-ios `FieldSession`; the key/store methods serve the WebView
 /// bridge, and use the same `SecureEnclaveKeyProvider` key as the session, so there is one device key per app.
 /// Nothing here logs values, PINs, tokens, data or signatures.
-@objc(FcFieldHost)
-public final class FcFieldHost: NSObject {
+@objc(LogresFieldHost)
+public final class LogresFieldHost: NSObject {
     /// Set by the Objective-C++ module: delivers a native event (name, payload) to `NativeEventEmitter`.
     @objc public var eventSink: ((String, [String: Any]) -> Void)?
 
@@ -71,7 +71,7 @@ public final class FcFieldHost: NSObject {
             } catch is CancellationError {
                 // cancellation is not an error
             } catch {
-                let r = FcFieldRejection.classify(error)
+                let r = LogresFieldRejection.classify(error)
                 reject(r.code, r.message, r.userInfo)
             }
         }
@@ -79,14 +79,14 @@ public final class FcFieldHost: NSObject {
 
     /// Key and Keychain calls block (a biometric prompt waits for the user), so they run on their own serial queue,
     /// never on the Swift concurrency pool.
-    private let ioQueue = DispatchQueue(label: "io.flowcatalyst.field.io", qos: .userInitiated)
+    private let ioQueue = DispatchQueue(label: "io.logres.field.io", qos: .userInitiated)
 
     private func blocking(_ resolve: @escaping Resolve, _ reject: @escaping Reject, _ block: @escaping () throws -> Any?) {
         ioQueue.async {
             do {
                 resolve(try block() ?? NSNull())
             } catch {
-                let r = FcFieldRejection.classify(error)
+                let r = LogresFieldRejection.classify(error)
                 reject(r.code, r.message, r.userInfo)
             }
         }
@@ -100,7 +100,7 @@ public final class FcFieldHost: NSObject {
     }
 
     private func emit(_ e: FieldEvent) {
-        let (name, payload) = FcFieldJson.event(e)
+        let (name, payload) = LogresFieldJson.event(e)
         eventSink?(name, payload)
     }
 
@@ -123,43 +123,43 @@ public final class FcFieldHost: NSObject {
     @objc public func restore(_ resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
             let s = try owner()
-            return FcFieldJson.state(try await s.restore(), device: try await s.enrolledDevice())
+            return LogresFieldJson.state(try await s.restore(), device: try await s.enrolledDevice())
         }
     }
 
     @objc public func getState(_ resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
             let s = try owner()
-            return FcFieldJson.state(s.state, device: try await s.enrolledDevice())
+            return LogresFieldJson.state(s.state, device: try await s.enrolledDevice())
         }
     }
 
     @objc public func enrol(_ qrOrCode: String, info: [String: Any], resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
-            FcFieldJson.device(try await owner().enrol(qrOrCode, info: FcFieldJson.deviceInfo(info)))
+            LogresFieldJson.device(try await owner().enrol(qrOrCode, info: LogresFieldJson.deviceInfo(info)))
         }
     }
 
     @objc public func login(_ creds: [String: Any], resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
-            FcFieldJson.session(try await owner().login(FcFieldJson.credentials(creds)))
+            LogresFieldJson.session(try await owner().login(LogresFieldJson.credentials(creds)))
         }
     }
 
     @objc public func redeemSignInCode(_ code: String, resolve: @escaping Resolve, reject: @escaping Reject) {
-        launch(resolve, reject) { [self] in FcFieldJson.session(try await owner().redeemSignInCode(code)) }
+        launch(resolve, reject) { [self] in LogresFieldJson.session(try await owner().redeemSignInCode(code)) }
     }
 
     @objc public func actAs(_ target: [String: Any], resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
-            FcFieldJson.session(try await owner().actAs(try FcFieldJson.actAsTarget(target)))
+            LogresFieldJson.session(try await owner().actAs(try LogresFieldJson.actAsTarget(target)))
         }
     }
 
     @objc public func endImpersonation(_ resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
             let s = try await owner().endImpersonation()
-            return ["session": s.map { FcFieldJson.session($0) } ?? NSNull()] as [String: Any]
+            return ["session": s.map { LogresFieldJson.session($0) } ?? NSNull()] as [String: Any]
         }
     }
 
@@ -173,31 +173,31 @@ public final class FcFieldHost: NSObject {
     @objc public func getPhoto(_ size: String, haveVersion: String?, resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
             guard let sz = PhotoSize(rawValue: size) else { throw FieldAuthError(code: "INVALID_REQUEST", message: "size is thumb or full") }
-            return FcFieldJson.photo(try await owner().getPhoto(size: sz, haveVersion: haveVersion))
+            return LogresFieldJson.photo(try await owner().getPhoto(size: sz, haveVersion: haveVersion))
         }
     }
 
     @objc public func setPhoto(_ bytesB64u: String, contentType: String?, resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
-            guard let data = Base64URL.decode(bytesB64u) else { throw FcFieldError(code: "INTERNAL", message: "bad base64url") }
-            return FcFieldJson.session(try await owner().setPhoto(data, contentType: contentType))
+            guard let data = Base64URL.decode(bytesB64u) else { throw LogresFieldError(code: "INTERNAL", message: "bad base64url") }
+            return LogresFieldJson.session(try await owner().setPhoto(data, contentType: contentType))
         }
     }
 
     @objc public func removePhoto(_ resolve: @escaping Resolve, reject: @escaping Reject) {
-        launch(resolve, reject) { [self] in FcFieldJson.session(try await owner().removePhoto()) }
+        launch(resolve, reject) { [self] in LogresFieldJson.session(try await owner().removePhoto()) }
     }
 
     @objc public func logout(_ scope: String, resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
-            let sc = try FcFieldJson.logoutScope(scope)
+            let sc = try LogresFieldJson.logoutScope(scope)
             try await owner().logout(scope: sc)
             return nil
         }
     }
 
     @objc public func unlock(_ prompt: String, resolve: @escaping Resolve, reject: @escaping Reject) {
-        launch(resolve, reject) { [self] in FcFieldJson.session(try await owner().unlock(prompt: prompt)) }
+        launch(resolve, reject) { [self] in LogresFieldJson.session(try await owner().unlock(prompt: prompt)) }
     }
 
     // MARK: unlock keys (docs/field-unlock-keys-spec.md section 12)
@@ -207,18 +207,18 @@ public final class FcFieldHost: NSObject {
     }
 
     @objc public func unlockKey(_ resolve: @escaping Resolve, reject: @escaping Reject) {
-        launch(resolve, reject) { [self] in FcFieldJson.unlockKeyOrNull(try await owner().unlockKey()) }
+        launch(resolve, reject) { [self] in LogresFieldJson.unlockKeyOrNull(try await owner().unlockKey()) }
     }
 
     @objc public func enableUnlockKey(_ prompt: [String: Any], resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
-            FcFieldJson.unlockKey(try await owner().enableUnlockKey(prompt: try FcFieldJson.unlockKeyPrompt(prompt)))
+            LogresFieldJson.unlockKey(try await owner().enableUnlockKey(prompt: try LogresFieldJson.unlockKeyPrompt(prompt)))
         }
     }
 
     @objc public func loginWithUnlockKey(_ prompt: [String: Any], resolve: @escaping Resolve, reject: @escaping Reject) {
         launch(resolve, reject) { [self] in
-            FcFieldJson.session(try await owner().loginWithUnlockKey(prompt: try FcFieldJson.unlockKeyPrompt(prompt)))
+            LogresFieldJson.session(try await owner().loginWithUnlockKey(prompt: try LogresFieldJson.unlockKeyPrompt(prompt)))
         }
     }
 
@@ -230,7 +230,7 @@ public final class FcFieldHost: NSObject {
     }
 
     @objc public func refresh(_ resolve: @escaping Resolve, reject: @escaping Reject) {
-        launch(resolve, reject) { [self] in FcFieldJson.session(try await owner().refresh()) }
+        launch(resolve, reject) { [self] in LogresFieldJson.session(try await owner().refresh()) }
     }
 
     @objc public func headersFor(_ method: String, url: String, resolve: @escaping Resolve, reject: @escaping Reject) {
@@ -268,7 +268,7 @@ public final class FcFieldHost: NSObject {
 
     @objc public func sign(_ dataB64u: String, resolve: @escaping Resolve, reject: @escaping Reject) {
         blocking(resolve, reject) { [self] in
-            guard let data = Base64URL.decode(dataB64u) else { throw FcFieldError(code: "INTERNAL", message: "bad base64url") }
+            guard let data = Base64URL.decode(dataB64u) else { throw LogresFieldError(code: "INTERNAL", message: "bad base64url") }
             return Base64URL.encode(try keys.sign(data))
         }
     }

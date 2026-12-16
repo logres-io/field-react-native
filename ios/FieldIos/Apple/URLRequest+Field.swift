@@ -1,7 +1,7 @@
 #if canImport(Darwin)
 import Foundation
-#if canImport(FlowCatalystFieldCore)
-import FlowCatalystFieldCore
+#if canImport(LogresFieldCore)
+import LogresFieldCore
 #endif
 
 extension FieldSession {

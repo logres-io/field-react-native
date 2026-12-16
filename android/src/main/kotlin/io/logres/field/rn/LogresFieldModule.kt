@@ -1,12 +1,12 @@
-package io.flowcatalyst.field.rn
+package io.logres.field.rn
 
-import io.flowcatalyst.field.FieldAuthException
-import io.flowcatalyst.field.FcFieldException
-import io.flowcatalyst.field.AndroidKeyProvider
-import io.flowcatalyst.field.FieldSession
-import io.flowcatalyst.field.FieldEvent
+import io.logres.field.FieldAuthException
+import io.logres.field.LogresFieldException
+import io.logres.field.AndroidKeyProvider
+import io.logres.field.FieldSession
+import io.logres.field.FieldEvent
 import androidx.fragment.app.FragmentActivity
-import com.facebook.fbreact.specs.NativeFcFieldSpec
+import com.facebook.fbreact.specs.NativeLogresFieldSpec
 import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -22,13 +22,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * JS name "FcField" (New Architecture TurboModule; the spec is src/NativeFcField.ts).
+ * JS name "LogresField" (New Architecture TurboModule; the spec is src/NativeLogresField.ts).
  *
  * The session methods are a thin delegation to the process-wide [FieldSession]. The key/store methods serve the
  * WebView bridge (protocol v1): key operations use the same [AndroidKeyProvider] key as the session, so there is one
  * device key per app. Rejections carry `code`; nothing here logs values, PINs, tokens, data or signatures.
  */
-class FcFieldModule(private val reactContext: ReactApplicationContext) : NativeFcFieldSpec(reactContext) {
+class LogresFieldModule(private val reactContext: ReactApplicationContext) : NativeLogresFieldSpec(reactContext) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val keys = AndroidKeyProvider()
     private val store by lazy { SecureStoreManager(reactContext.applicationContext) }
@@ -70,7 +70,7 @@ class FcFieldModule(private val reactContext: ReactApplicationContext) : NativeF
 
     override fun configure(config: ReadableMap, promise: Promise) = launch(promise) {
         val s = FieldSession.get(reactContext.applicationContext, SessionJson.config(config))
-        synchronized(this@FcFieldModule) {
+        synchronized(this@LogresFieldModule) {
             if (session !== s || subscription == null) {
                 subscription?.close()
                 subscription = s.addListener { emit(it) }
@@ -121,8 +121,8 @@ class FcFieldModule(private val reactContext: ReactApplicationContext) : NativeF
 
     override fun getPhoto(size: String, haveVersion: String?, promise: Promise) = launch(promise) {
         val sz = when (size) {
-            "thumb" -> io.flowcatalyst.field.PhotoSize.THUMB
-            "full" -> io.flowcatalyst.field.PhotoSize.FULL
+            "thumb" -> io.logres.field.PhotoSize.THUMB
+            "full" -> io.logres.field.PhotoSize.FULL
             else -> throw FieldAuthException("INVALID_REQUEST", "size is thumb or full")
         }
         SessionJson.photo(owner().getPhoto(sz, haveVersion)) { B64U_ENC.encodeToString(it) }
@@ -132,7 +132,7 @@ class FcFieldModule(private val reactContext: ReactApplicationContext) : NativeF
         val bytes = try {
             B64U_DEC.decode(bytesB64u)
         } catch (e: IllegalArgumentException) {
-            throw FcFieldException("INTERNAL", "bad base64url")
+            throw LogresFieldException("INTERNAL", "bad base64url")
         }
         SessionJson.session(owner().setPhoto(bytes, contentType))
     }
@@ -237,7 +237,7 @@ class FcFieldModule(private val reactContext: ReactApplicationContext) : NativeF
         val data = try {
             B64U_DEC.decode(dataB64u)
         } catch (e: IllegalArgumentException) {
-            throw FcFieldException("INTERNAL", "bad base64url")
+            throw LogresFieldException("INTERNAL", "bad base64url")
         }
         B64U_ENC.encodeToString(keys.sign(data))
     }
@@ -273,7 +273,7 @@ class FcFieldModule(private val reactContext: ReactApplicationContext) : NativeF
 
     private fun activity(): FragmentActivity =
         (reactContext.currentActivity as? FragmentActivity)
-            ?: throw FcFieldException("BIOMETRIC_UNAVAILABLE", "no foreground activity for the biometric prompt")
+            ?: throw LogresFieldException("BIOMETRIC_UNAVAILABLE", "no foreground activity for the biometric prompt")
 
     private companion object {
         val B64U_ENC: Base64.Encoder = Base64.getUrlEncoder().withoutPadding()

@@ -5,8 +5,8 @@ import Security
 #if canImport(CryptoKit)
 import CryptoKit
 #endif
-#if canImport(FlowCatalystFieldCore)
-import FlowCatalystFieldCore
+#if canImport(LogresFieldCore)
+import LogresFieldCore
 #endif
 
 /// Unlock keys in the Secure Enclave (docs/field-unlock-keys-spec.md section 12.1; Kotlin `AndroidUnlockKeyProvider`):
@@ -53,14 +53,14 @@ public final class SecureEnclaveUnlockKeyProvider: UnlockKeyProvider, @unchecked
         Self.lock.lock()
         defer { Self.lock.unlock() }
         #if targetEnvironment(simulator)
-        throw FcFieldError(code: UnlockKeyCodes.unlockKeysUnsupported, message: "the simulator has no Secure Enclave")
+        throw LogresFieldError(code: UnlockKeyCodes.unlockKeysUnsupported, message: "the simulator has no Secure Enclave")
         #else
         var acErr: Unmanaged<CFError>?
         guard let ac = SecAccessControlCreateWithFlags(
             nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, [.privateKeyUsage, .biometryCurrentSet], &acErr)
         else {
             acErr?.release()
-            throw FcFieldError(code: "INTERNAL", message: "could not create access control")
+            throw LogresFieldError(code: "INTERNAL", message: "could not create access control")
         }
         let attrs: [String: Any] = [
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
@@ -75,16 +75,16 @@ public final class SecureEnclaveUnlockKeyProvider: UnlockKeyProvider, @unchecked
         var err: Unmanaged<CFError>?
         guard let key = SecKeyCreateRandomKey(attrs as CFDictionary, &err) else {
             err?.release()
-            throw FcFieldError(code: "INTERNAL", message: "could not make an unlock key")
+            throw LogresFieldError(code: "INTERNAL", message: "could not make an unlock key")
         }
         guard let pub = SecKeyCopyPublicKey(key), let ext = SecKeyCopyExternalRepresentation(pub, nil) as Data? else {
             _ = try? deleteLocked(alias)
-            throw FcFieldError(code: "INTERNAL", message: "could not read the unlock key")
+            throw LogresFieldError(code: "INTERNAL", message: "could not read the unlock key")
         }
         let b = [UInt8](ext)
         guard b.count == 65, b[0] == 0x04 else {
             _ = try? deleteLocked(alias)
-            throw FcFieldError(code: "INTERNAL", message: "unexpected public key format")
+            throw LogresFieldError(code: "INTERNAL", message: "unexpected public key format")
         }
         if let state = Self.biometryState() { defaults.set(state, forKey: Self.statePrefix + alias) }
         return UnlockKeyMaterial(
@@ -97,10 +97,10 @@ public final class SecureEnclaveUnlockKeyProvider: UnlockKeyProvider, @unchecked
         Self.lock.lock()
         defer { Self.lock.unlock() }
         guard try Self.loadKey(alias, context: nil) != nil else {
-            throw FcFieldError(code: "KEY_INVALIDATED", message: "the unlock key is gone")
+            throw LogresFieldError(code: "KEY_INVALIDATED", message: "the unlock key is gone")
         }
         if let recorded = defaults.data(forKey: Self.statePrefix + alias), let now = Self.biometryState(), recorded != now {
-            throw FcFieldError(code: "KEY_INVALIDATED", message: "the enrolled biometrics changed")
+            throw LogresFieldError(code: "KEY_INVALIDATED", message: "the enrolled biometrics changed")
         }
         return SecureEnclaveSignature(alias: alias)
     }
@@ -119,7 +119,7 @@ public final class SecureEnclaveUnlockKeyProvider: UnlockKeyProvider, @unchecked
             kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
         ]
         let st = SecItemDelete(q as CFDictionary)
-        if st != errSecSuccess && st != errSecItemNotFound { throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)") }
+        if st != errSecSuccess && st != errSecItemNotFound { throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)") }
     }
 
     /// The key's reference; with `context`, one that signs under that (already evaluated) LocalAuthentication context.
@@ -135,7 +135,7 @@ public final class SecureEnclaveUnlockKeyProvider: UnlockKeyProvider, @unchecked
         let st = SecItemCopyMatching(q as CFDictionary, &item)
         if st == errSecItemNotFound { return nil }
         guard st == errSecSuccess, let item, CFGetTypeID(item) == SecKeyGetTypeID() else {
-            throw FcFieldError(code: "INTERNAL", message: "keychain error \(st)")
+            throw LogresFieldError(code: "INTERNAL", message: "keychain error \(st)")
         }
         return (item as! SecKey)
     }
@@ -160,7 +160,7 @@ struct SecureEnclaveSignature: PreparedSignature {
 
     func sign(_ data: Data, context: LAContext?) throws -> Data {
         guard let key = try SecureEnclaveUnlockKeyProvider.loadKey(alias, context: context) else {
-            throw FcFieldError(code: "KEY_INVALIDATED", message: "the unlock key is gone")
+            throw LogresFieldError(code: "KEY_INVALIDATED", message: "the unlock key is gone")
         }
         var err: Unmanaged<CFError>?
         guard let sig = SecKeyCreateSignature(key, .ecdsaSignatureMessageX962SHA256, data as CFData, &err) as Data? else {
@@ -169,12 +169,12 @@ struct SecureEnclaveSignature: PreparedSignature {
                 throw UnlockKeyErrorMapping.map(laErrorRawCode: CFErrorGetCode(cf))
             }
             if let cf, CFErrorGetDomain(cf) as String == NSOSStatusErrorDomain, CFErrorGetCode(cf) == Int(errSecItemNotFound) {
-                throw FcFieldError(code: "KEY_INVALIDATED", message: "the unlock key no longer works")
+                throw LogresFieldError(code: "KEY_INVALIDATED", message: "the unlock key no longer works")
             }
-            throw FcFieldError(code: "INTERNAL", message: "unlock signing failed")
+            throw LogresFieldError(code: "INTERNAL", message: "unlock signing failed")
         }
         do { return Data(try DerSignature.derToRaw([UInt8](sig))) } catch {
-            throw FcFieldError(code: "INTERNAL", message: "malformed signature")
+            throw LogresFieldError(code: "INTERNAL", message: "malformed signature")
         }
     }
 }
@@ -204,7 +204,7 @@ public struct LocalAuthenticationUnlockKeyPrompter: UnlockKeyPrompter {
         do {
             if let se = signature as? SecureEnclaveSignature { return try se.sign(data, context: ctx) }
             return try signature.sign(data)
-        } catch let e as FcFieldError {
+        } catch let e as LogresFieldError {
             throw FieldAuthError(code: e.code, message: "unlock signing failed: \(e.code)")
         }
     }

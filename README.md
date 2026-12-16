@@ -1,21 +1,21 @@
-# @flowcatalyst/field-react-native
+# @logres/field-react-native
 
-React Native bridge for field-worker devices. **New Architecture only** (TurboModule `FcField`, codegen spec
-`src/NativeFcField.ts`, React Native >= 0.76). Spec: `docs/field-native-session-spec.md` section 2; WebView
+React Native bridge for field-worker devices. **New Architecture only** (TurboModule `LogresField`, codegen spec
+`src/NativeLogresField.ts`, React Native >= 0.76). Spec: `docs/field-native-session-spec.md` section 2; WebView
 bridge: `docs/field-mobile-libraries-spec.md`.
 
-Installed from git, not a registry: `"@flowcatalyst/field-react-native": "github:flowcatalyst/field-react-native#v0.7.0"`
+Installed from git, not a registry: `"@logres/field-react-native": "github:logres-io/field-react-native#v0.7.0"`
 (the published repository holds the built package; see `docs/releasing.md`). Metro reads the TypeScript source
 (`src/`) through the `react-native` entry; `lib/` carries the JS and `.d.ts` types for everything else.
 
-- **Android:** a thin bridge over the Kotlin `io.flowcatalyst.field.FieldSession` (`clients/field-android`), the one
+- **Android:** a thin bridge over the Kotlin `io.logres.field.FieldSession` (`clients/field-android`), the one
   owner of keys, tokens, refresh and nonces in the process. JS screens and a native foreground service share it.
 - **iOS:** the same module, spec and JS API over the Swift `FieldSession` of `clients/field-ios`, the process-wide
   owner of keys, tokens, refresh and nonces. The Swift sources are carried inside this package (`ios/FieldIos`, a
   verbatim copy made by `pnpm sync:field-ios`) and compile together with the bridge into one Swift module named
-  `FlowcatalystFieldReactNative`. Every `FieldClient` method, event and error code behaves as on Android (differences:
+  `LogresFieldReactNative`. Every `FieldClient` method, event and error code behaves as on Android (differences:
   see "iOS notes").
-- **WebView pages** keep using `@flowcatalyst/field-js` through the bridge host (protocol v1). On Android its key
+- **WebView pages** keep using `@logres/field-js` through the bridge host (protocol v1). On Android its key
   operations use the same Keystore key as `FieldSession` (alias `fc_field_device`): one device key per app.
 
 ## Setup
@@ -23,7 +23,7 @@ Installed from git, not a registry: `"@flowcatalyst/field-react-native": "github
 ### Expo (prebuild / dev client; not Expo Go)
 
 ```json
-{ "expo": { "plugins": [["@flowcatalyst/field-react-native", {
+{ "expo": { "plugins": [["@logres/field-react-native", {
   "faceIdPermission": "Unlock the app with Face ID",
   "fieldAndroidVersion": "0.6.0"
 }]] } }
@@ -31,24 +31,24 @@ Installed from git, not a registry: `"@flowcatalyst/field-react-native": "github
 
 The plugin (`app.plugin.js`) adds `USE_BIOMETRIC`, raises `android.minSdkVersion` to at least 26 (option
 `minSdkVersion` to go higher), adds the GitHub Packages Maven repository
-(`https://maven.pkg.github.com/flowcatalyst/flowcatalyst`, credentials from gradle properties `gpr.user` / `gpr.key`
-or env `GITHUB_ACTOR` / `GITHUB_TOKEN`), adds `implementation "io.flowcatalyst:field-android:<version>"` to the app
+(`https://maven.pkg.github.com/logres-io/logres`, credentials from gradle properties `gpr.user` / `gpr.key`
+or env `GITHUB_ACTOR` / `GITHUB_TOKEN`), adds `implementation "io.logres:field-android:<version>"` to the app
 module, and sets `NSFaceIDUsageDescription` (`faceIdPermission: false` to skip; an existing value is kept). It is
 idempotent. Needs a Groovy `android/build.gradle` (the Expo default).
 
 ### Bare React Native
 
 1. `minSdkVersion 26`; the host `Activity` must be a `FragmentActivity` (`ReactActivity` is).
-2. Add the Maven repository above to `allprojects.repositories` (with credentials). `io.flowcatalyst:field-android`
+2. Add the Maven repository above to `allprojects.repositories` (with credentials). `io.logres:field-android`
    is on GitHub Packages; this bridge needs v0.6.0 or later, which has unlock keys (its default is the version it was built against). For local work on the library, a composite build in the app's
    `settings.gradle` also works: `includeBuild("../path/to/clients/field-android")` (it replaces the published
    coordinates).
-3. Autolinking registers `FcFieldPackage`. Override the library version with `ext.fieldAndroidVersion` in the root
+3. Autolinking registers `LogresFieldPackage`. Override the library version with `ext.fieldAndroidVersion` in the root
    `build.gradle`.
 4. iOS: iOS 15.1 or later (the pod needs 15.0; React Native 0.76 itself needs 15.1). `cd ios && pod install`, and
-   `NSFaceIDUsageDescription` in Info.plist (Face ID `unlock` needs it). The pod `FlowcatalystFieldReactNative`
+   `NSFaceIDUsageDescription` in Info.plist (Face ID `unlock` needs it). The pod `LogresFieldReactNative`
    compiles Swift and Objective-C++ (no `use_frameworks!` setting is required), links `Security`,
-   `LocalAuthentication`, `CryptoKit` and `UIKit`, and is registered as the TurboModule `FcField` through
+   `LocalAuthentication`, `CryptoKit` and `UIKit`, and is registered as the TurboModule `LogresField` through
    `RCT_EXPORT_MODULE` and the codegen spec. The device key and the Keychain items need no entitlement and no
    capability. An app served over plain `http` (a local platform in development) needs an ATS exception in Info.plist
    (`NSAllowsLocalNetworking` covers `localhost`); the library itself accepts `http:` only for loopback hosts and
@@ -57,7 +57,7 @@ idempotent. Needs a Groovy `android/build.gradle` (the Expo default).
 ## Use
 
 ```ts
-import { FieldClient } from "@flowcatalyst/field-react-native";
+import { FieldClient } from "@logres/field-react-native";
 
 const field = new FieldClient({
   platformUrl: "https://platform.example.com",
@@ -195,11 +195,11 @@ one method + URL and one nonce.
 
 A host that uses the framework's push module (contract: `docs/contracts/push.md`) pushes small signals to a worker's
 device; a worker's jobs arrive on `{app}:field-worker:{principal}:jobs`. The push says what changed, so read the state
-through your API. `PushStream` is the same reader as in `@flowcatalyst/field-js`, with no DOM (it runs on Hermes, with
+through your API. `PushStream` is the same reader as in `@logres/field-js`, with no DOM (it runs on Hermes, with
 or without `TextDecoder`) and `addListener` for events.
 
 ```ts
-import { PushStream } from "@flowcatalyst/field-react-native";
+import { PushStream } from "@logres/field-react-native";
 import { fetch as streamFetch } from "expo/fetch"; // streams response bodies; RN's built-in fetch does not
 
 const topic = `my-app:field-worker:${principal}:jobs`;
@@ -230,7 +230,7 @@ AppState.addEventListener("change", (s) => {
 - Save `stream.lastEventId` (for example on each push) and pass it back next start. `stream.setTopics([...])` subscribes
   again with a new set. `getTickets(topics)` fetches tickets from your own endpoint when a topic needs one.
 - After `stop(); start()` the reader resumes from the last id; `stop()` alone does not forget it.
-- The full behaviour (reconnect, backoff, `auth-expired`, resume) is described in the `@flowcatalyst/field-js` README.
+- The full behaviour (reconnect, backoff, `auth-expired`, resume) is described in the `@logres/field-js` README.
   The two packages share one source file, `push-core.ts`.
 
 ### Long shifts: keepAlive
@@ -249,7 +249,7 @@ While on, the owner refreshes before the idle deadline. Turn it on only while th
 the expiry warnings. A session ends on the device when the platform refuses a refresh (`SessionEnded` with
 `SESSION_EXPIRED`, `INVALID_GRANT`, `DEVICE_REVOKED`, ...), when an `invalid_token` survives a refresh, or on logout.
 A call that cannot reach the platform fails with `NETWORK` and changes nothing: the worker stays signed in. This is
-the same on Android, iOS and in the browser (`@flowcatalyst/field-js`).
+the same on Android, iOS and in the browser (`@logres/field-js`).
 
 So, for a device that works where there is no signal:
 
@@ -294,7 +294,7 @@ the foreground service keeps the process alive. See `clients/field-android/READM
 Native code in the same app process reaches the same owner through the pod's Swift module:
 
 ```swift
-import FlowcatalystFieldReactNative            // the other pod depends on "FlowcatalystFieldReactNative"
+import LogresFieldReactNative            // the other pod depends on "LogresFieldReactNative"
 
 let config = try FieldBridgeConfig.fieldConfig(fromJSON: storedConfigJson)   // or fieldConfig(from: [String: Any])
 let session = try FieldSession.get(config: config)       // the same object JS configured; CONFIG_MISMATCH otherwise
@@ -401,7 +401,7 @@ JAVA_HOME=<jdk17> ANDROID_HOME=~/Library/Android/sdk ./android/gradlew -p androi
 ```
 
 Verified (2026-11-06, Android): `tsc --noEmit` clean; Kotlin compiles (release and debug) against react-android
-0.76.9, the codegen-generated `NativeFcFieldSpec` and `field-android` (composite build), 11 JVM tests pass. Not
+0.76.9, the codegen-generated `NativeLogresFieldSpec` and `field-android` (composite build), 11 JVM tests pass. Not
 verified on Android: a real app build with the React Native Gradle plugin and autolinking, a device or emulator run, the
 C++/JNI codegen half.
 
@@ -409,7 +409,7 @@ iOS (2026-11-16, updated the same day): built as a Release app (Expo SDK 58, Rea
 `expo prebuild` and `pod install`, run on the iOS 26.3 simulator against a local platform. A scripted flow
 (configure, restore, enrol, login, changePin, refresh, `headersFor`, authenticated HTTP calls, wrong PIN,
 `CONFIG_MISMATCH`, `NOT_CONFIGURED`, logout, events, relaunch and restore, key and store methods, `unlock` with simulated
-Face ID) passed three times from clean installs; a second pod doing `import FlowcatalystFieldReactNative` signed a
+Face ID) passed three times from clean installs; a second pod doing `import LogresFieldReactNative` signed a
 request on the same session. Not verified: a physical device (Secure Enclave key, real Face ID / Touch ID, Keychain
 after a restart or restore, background behaviour), `use_frameworks!` builds, React Native versions other than 0.88.1
 (the registration is the standard TurboModule form and the spec parses with 0.76.9's codegen, but only 0.88.1 was

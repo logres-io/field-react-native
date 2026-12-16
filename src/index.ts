@@ -3,7 +3,7 @@ export { NativeKeyProvider } from "./NativeKeyProvider";
 export { NativeSecureStore } from "./NativeSecureStore";
 export { useFieldBridge, type UseFieldBridgeOptions } from "./useFieldBridge";
 export { createBridgeHost, type BridgeMessageEvent } from "./bridge";
-export { setNativeModule, type FcFieldNative, type KeyStoreNative } from "./native";
+export { setNativeModule, type LogresFieldNative, type FcFieldNative, type KeyStoreNative } from "./native";
 export {
 	FieldClient,
 	FieldAuthError,

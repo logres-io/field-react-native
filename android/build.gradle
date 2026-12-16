@@ -1,5 +1,5 @@
 // New Architecture only. In an app, the app's root project supplies AGP/Kotlin/react-android and the React
-// Native Gradle plugin runs codegen for src/NativeFcField.ts (-> com.facebook.fbreact.specs.NativeFcFieldSpec).
+// Native Gradle plugin runs codegen for src/NativeLogresField.ts (-> com.facebook.fbreact.specs.NativeLogresFieldSpec).
 //
 // Standalone build (CI / verification outside an app): generate the spec first, then point at it:
 //   pnpm codegen            (writes android/build/codegen/...)
@@ -32,7 +32,7 @@ def safeExtGet(prop, fallback) {
 def fieldAndroidVersion = safeExtGet("fieldAndroidVersion", "0.8.0")
 
 android {
-    namespace "io.flowcatalyst.field.rn"
+    namespace "io.logres.field.rn"
     compileSdk safeExtGet("compileSdkVersion", 35)
 
     defaultConfig {
@@ -57,10 +57,10 @@ android {
 dependencies {
     // Version is resolved by the app's React Native Gradle plugin; the fallback is for standalone builds.
     compileOnly "com.facebook.react:react-android:${safeExtGet('reactNativeVersion', '0.76.9')}"
-    // io.flowcatalyst:field-android: the Kotlin session owner. Until it is published, the app (or the standalone
+    // io.logres:field-android: the Kotlin session owner. Until it is published, the app (or the standalone
     // settings.gradle here) includes ../../field-android as a composite build, which substitutes this coordinate.
-    // Published: GitHub Packages, https://maven.pkg.github.com/flowcatalyst/flowcatalyst (the Expo plugin adds it).
-    api "io.flowcatalyst:field-android:${fieldAndroidVersion}"
+    // Published: GitHub Packages, https://maven.pkg.github.com/logres-io/logres (the Expo plugin adds it).
+    api "io.logres:field-android:${fieldAndroidVersion}"
     implementation "androidx.biometric:biometric:1.1.0"
     implementation "androidx.fragment:fragment:1.8.5"
     testImplementation "junit:junit:4.13.2"
